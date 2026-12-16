@@ -1,5 +1,3 @@
-#coding:utf8
-
 import pandas as pd
 import math
 import scipy
@@ -22,7 +20,7 @@ def intervalleConfiance(f, n):
     e = 1 / math.sqrt(n)
     return [round(f - e, 3), round(f + e, 3)]
 
-# Question 1 : Théorie de l'échantillonnage (intervalles de fluctuation)
+# Question 1 : 
 print("Question 1")
 donnees = ouvrirUnFichier("data/Echantillonnage-100-Echantillons.csv")
 opinions = list(donnees.columns)
@@ -37,7 +35,7 @@ print("Résultat sur le calcul d'un intervalle de fluctuation")
 for o, f, p in zip(opinions, freqEchantillons, freqPopulation):
     print(o, intervalleFluctuation(f, n), "population :", p)
 
-# Question 2 : Théorie de l'estimation (intervalles de confiance)
+# Question 2 :
 print("Question 2")
 echantillon = list(donnees.iloc[0])
 n = sum(echantillon)
@@ -48,7 +46,7 @@ print("Résultat sur le calcul d'un intervalle de confiance")
 for o, f, p in zip(opinions, freqEchantillon, freqPopulation):
     print(o, intervalleConfiance(f, n), "population :", p)
 
-# Question 3 : Théorie de la décision (tests d'hypothèse)
+# Question 3 : 
 print("Question 3")
 print("Théorie de la décision")
 for nom in ["data/Loi-normale-Test-1.csv", "data/Loi-normale-Test-2.csv"]:
