@@ -1,1 +1,68 @@
+#coding:utf8
+
+import pandas as pd
+import math
+import scipy
+import scipy.stats
+
+def ouvrirUnFichier(nom):
+    with open(nom, "r", encoding="utf-8") as fichier:
+        contenu = pd.read_csv(fichier)
+    return contenu
+
+def frequences(effectifs):
+    total = sum(effectifs)
+    return [round(x / total, 2) for x in effectifs]
+
+def intervalleFluctuation(f, n, zC=1.96):
+    e = zC * math.sqrt(f * (1 - f) / n)
+    return [round(f - e, 3), round(f + e, 3)]
+
+def intervalleConfiance(f, n):
+    e = 1 / math.sqrt(n)
+    return [round(f - e, 3), round(f + e, 3)]
+
+# Question 1 : Théorie de l'échantillonnage (intervalles de fluctuation)
+print("Question 1")
+donnees = ouvrirUnFichier("data/Echantillonnage-100-Echantillons.csv")
+opinions = list(donnees.columns)
+moyennes = [round(donnees[c].mean()) for c in opinions]
+n = sum(moyennes)
+freqEchantillons = frequences(moyennes)
+freqPopulation = frequences([852, 911, 422])
+print("Moyennes :", dict(zip(opinions, moyennes)))
+print("Fréquences des échantillons :", dict(zip(opinions, freqEchantillons)))
+print("Fréquences de la population mère :", dict(zip(opinions, freqPopulation)))
+print("Résultat sur le calcul d'un intervalle de fluctuation")
+for o, f, p in zip(opinions, freqEchantillons, freqPopulation):
+    print(o, intervalleFluctuation(f, n), "population :", p)
+
+# Question 2 : Théorie de l'estimation (intervalles de confiance)
+print("Question 2")
+echantillon = list(donnees.iloc[0])
+n = sum(echantillon)
+freqEchantillon = frequences(echantillon)
+print("Effectif :", n)
+print("Fréquences :", dict(zip(opinions, freqEchantillon)))
+print("Résultat sur le calcul d'un intervalle de confiance")
+for o, f, p in zip(opinions, freqEchantillon, freqPopulation):
+    print(o, intervalleConfiance(f, n), "population :", p)
+
+# Question 3 : Théorie de la décision (tests d'hypothèse)
+print("Question 3")
+print("Théorie de la décision")
+for nom in ["data/Loi-normale-Test-1.csv", "data/Loi-normale-Test-2.csv"]:
+    serie = ouvrirUnFichier(nom)["Test"]
+    stat, p = scipy.stats.shapiro(serie)
+    print(nom, "W =", round(stat, 4), "p-value =", p)
+
+# Question bonus
+print("Question bonus")
+serie = ouvrirUnFichier("data/Loi-normale-Test-2.csv")["Test"]
+print(serie.value_counts().sort_index().to_dict())
+ajustement = scipy.stats.fit(scipy.stats.zipf, serie, bounds={"a": (1.01, 10)})
+a = ajustement.params.a
+print("Loi de Zipf, a =", round(a, 2))
+for k in range(1, 6):
+    print(k, (serie == k).sum(), round(scipy.stats.zipf.pmf(k, a) * len(serie)))
 
