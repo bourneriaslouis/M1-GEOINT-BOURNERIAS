@@ -1,0 +1,175 @@
+import os
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+import scipy
+import scipy.stats
+from scipy.cluster.hierarchy import linkage, dendrogram
+import prince
+import matplotlib.pyplot as plt
+
+def ouvrirUnFichier(nom):
+    with open(nom, "r", encoding="utf-8") as fichier:
+        contenu = pd.read_csv(fichier)
+    return contenu
+
+os.makedirs("img", exist_ok=True)
+
+# Question 1
+print("Question 1 : Analyse en composantes principales")
+donnees = ouvrirUnFichier("data/SIPRI-1949-2025.csv")
+
+# Question 1b
+print("Question 1b")
+individus = donnees["Code ISO"]
+numeriques = donnees.drop(columns=["Code ISO"])
+numeriques = numeriques.drop(columns=["Country"])
+numeriques = numeriques.drop(columns=["État"])
+numeriques = numeriques.drop(columns=["Continent"])
+print(numeriques.shape)
+
+# Question 1c
+print("Question 1c")
+numeriques = numeriques.fillna(0)
+Z = StandardScaler().fit_transform(numeriques)
+n, p = Z.shape
+print(Z[:5, :5])
+
+# Question 1d
+print("Question 1d")
+pca = PCA(n_components=77)
+pca.fit(Z)
+print(pca)
+facteurs = []
+for i in range(1, 78):
+    facteurs.append("F" + str(i))
+
+# Question 1e
+print("Question 1e")
+print(pca.explained_variance_)
+print(pca.explained_variance_ratio_ * 100)
+valeursPropres = (n - 1) / n * pca.explained_variance_
+print(valeursPropres)
+
+# Question 1f
+print("Question 1f")
+resultat = pd.DataFrame({
+    "Facteur": facteurs,
+    "Valeur propre": valeursPropres,
+    "% variance": np.round(pca.explained_variance_ratio_ * 100, 2),
+    "% cumulé": np.round(np.cumsum(pca.explained_variance_ratio_) * 100, 2)
+})
+print(resultat)
+
+# Question 1g
+print("Question 1g")
+coordonnees = pca.transform(Z)
+coordIndividus = pd.DataFrame(coordonnees, index=individus, columns=facteurs)
+print(coordIndividus.iloc[:, :2])
+fig, ax = plt.subplots(figsize=(12, 12))
+ax.scatter(coordIndividus["F1"], coordIndividus["F2"], s=10)
+for code in coordIndividus.index:
+    ax.text(coordIndividus.loc[code, "F1"], coordIndividus.loc[code, "F2"], code, fontsize=7)
+ax.axhline(0, color="grey", lw=0.5)
+ax.axvline(0, color="grey", lw=0.5)
+ax.set_xlabel("F1 (" + str(round(pca.explained_variance_ratio_[0] * 100, 2)) + " %)")
+ax.set_ylabel("F2 (" + str(round(pca.explained_variance_ratio_[1] * 100, 2)) + " %)")
+plt.savefig("img/ACP-individus-F1-F2.png")
+plt.close()
+
+# Question 1h
+print("Question 1h")
+ctr = coordonnees ** 2 / (n * valeursPropres)
+colonnesCtr = []
+for i in range(1, 78):
+    colonnesCtr.append("CTR" + str(i))
+contributions = pd.DataFrame(ctr * 100, index=individus, columns=colonnesCtr)
+print(contributions)
+cos2 = coordonnees ** 2 / (Z ** 2).sum(axis=1).reshape(-1, 1)
+colonnesCos2 = []
+for i in range(1, 78):
+    colonnesCos2.append("COS2_" + str(i))
+qualite = pd.DataFrame(cos2 * 100, index=individus, columns=colonnesCos2)
+print(qualite)
+
+# Question 1i
+print("Question 1i")
+racineValeursPropres = np.sqrt(valeursPropres)
+corvar = np.zeros((p, p))
+for k in range(p):
+    corvar[:, k] = pca.components_[k, :] * racineValeursPropres[k]
+coordVariables = pd.DataFrame(corvar, index=numeriques.columns, columns=facteurs)
+print(coordVariables.iloc[:, :2])
+fig, ax = plt.subplots(figsize=(10, 10))
+for annee in coordVariables.index:
+    x, y = coordVariables.loc[annee, "F1"], coordVariables.loc[annee, "F2"]
+    ax.arrow(0, 0, x, y, head_width=0.01, color="steelblue", lw=0.5)
+    ax.text(x, y, annee, fontsize=6)
+ax.add_patch(plt.Circle((0, 0), 1, fill=False))
+ax.axhline(0, color="grey", lw=0.5)
+ax.axvline(0, color="grey", lw=0.5)
+ax.set_xlim(-1.1, 1.1)
+ax.set_ylim(-1.1, 1.1)
+ax.set_xlabel("F1")
+ax.set_ylabel("F2")
+plt.savefig("img/ACP-cercle-correlation-F1-F2.png")
+plt.close()
+
+# Question 2
+print("Question 2 : Analyse factorielle de correspondances multiples")
+chiens = ouvrirUnFichier("data/chiens.csv")
+races = chiens["Race"]
+variables = chiens[["Taille", "Poids", "Vitesse", "Intelligence", "Affection", "Agressivité", "Fonction", "Origine"]]
+
+# Question 2c
+print("Question 2c")
+tdc = pd.get_dummies(variables).astype(int)
+tdc.index = races
+print(tdc)
+
+# Question 2d
+print("Question 2d")
+mca = prince.MCA(n_components=8, one_hot=False)
+mca = mca.fit(tdc)
+print(mca)
+
+# Question 2e
+print("Question 2e")
+print(mca.eigenvalues_)
+
+# Question 2f
+print("Question 2f")
+lignes = mca.row_coordinates(tdc)
+colonnes = mca.column_coordinates(tdc)
+print(lignes)
+print(colonnes)
+
+# Question 2g
+print("Question 2g")
+fig, ax = plt.subplots(figsize=(12, 12))
+ax.scatter(lignes[0], lignes[1], s=10, color="steelblue")
+for race in lignes.index:
+    ax.text(lignes.loc[race, 0], lignes.loc[race, 1], race, fontsize=7, color="steelblue")
+ax.scatter(colonnes[0], colonnes[1], s=10, color="darkred")
+for modalite in colonnes.index:
+    ax.text(colonnes.loc[modalite, 0], colonnes.loc[modalite, 1], modalite, fontsize=7, color="darkred")
+ax.axhline(0, color="grey", lw=0.5)
+ax.axvline(0, color="grey", lw=0.5)
+ax.set_xlabel("F1")
+ax.set_ylabel("F2")
+plt.savefig("img/ACM-mapping-F1-F2.png")
+plt.close()
+
+# Question 2h
+print("Question 2h")
+print(mca.row_cosine_similarities(tdc))
+print(mca.column_cosine_similarities(tdc))
+
+# Question bonus
+print("Question bonus")
+cah = linkage(coordIndividus, method="ward")
+fig, ax = plt.subplots(figsize=(20, 8))
+dendrogram(cah, labels=list(individus), leaf_font_size=6, ax=ax)
+plt.savefig("img/CAH-dendrogramme.png")
+plt.close()
