@@ -1,0 +1,141 @@
+#coding:utf8
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import scipy
+import scipy.stats
+import math
+
+def ouvrirUnFichier(nom):
+    with open(nom, "r", encoding='utf-8') as fichier:
+        contenu = pd.read_csv(fichier)
+    return contenu
+
+def conversionLog(liste):
+    log = []
+    for element in liste:
+        log.append(math.log(element))
+    return log
+
+def ordreDecroissant(liste):
+    liste.sort(reverse = True)
+    return liste
+
+def ordrePopulation(pop, etat):
+    ordrepop = []
+    for element in range(0, len(pop)):
+        if np.isnan(pop[element]) == False:
+            ordrepop.append([float(pop[element]), etat[element]])
+    ordrepop = ordreDecroissant(ordrepop)
+    for element in range(0, len(ordrepop)):
+        ordrepop[element] = [element + 1, ordrepop[element][1]]
+    return ordrepop
+
+def classementPays(ordre1, ordre2):
+    classement = []
+    if len(ordre1) <= len(ordre2):
+        for element1 in range(0, len(ordre2) - 1):
+            for element2 in range(0, len(ordre1) - 1):
+                if ordre2[element1][1] == ordre1[element2][1]:
+                    classement.append([ordre1[element2][0], ordre2[element1][0], ordre1[element2][1]])
+    else:
+        for element1 in range(0, len(ordre1) - 1):
+            for element2 in range(0, len(ordre2) - 1):
+                if ordre2[element2][1] == ordre1[element1][1]:
+                    classement.append([ordre1[element1][0], ordre2[element2][0], ordre1[element][1]])
+    return classement
+
+# Question 2
+print("Question 2")
+iles = ouvrirUnFichier("data/island-index.csv")
+print(len(iles))
+
+# Question 3
+print("Question 3")
+surfaces = [float(x) for x in iles["Surface (km²)"]]
+surfaces.append(float(85545323))
+surfaces.append(float(37856841))
+surfaces.append(float(7768030))
+surfaces.append(float(7605049))
+print(len(surfaces))
+
+# Question 4
+print("Question 4")
+surfaces = ordreDecroissant(surfaces)
+print(surfaces[:6])
+
+# Question 5
+print("Question 5")
+rangs = list(range(1, len(surfaces) + 1))
+plt.plot(rangs, surfaces)
+plt.xlabel("Rang")
+plt.ylabel("Surface (km2)")
+plt.title("Loi rang-taille")
+plt.savefig("rang-taille.png")
+plt.close()
+
+# Question 6
+print("Question 6")
+plt.plot(conversionLog(rangs), conversionLog(surfaces))
+plt.xlabel("log(Rang)")
+plt.ylabel("log(Surface)")
+plt.title("Loi rang-taille (log)")
+plt.savefig("rang-taille-log.png")
+plt.close()
+
+# Question 7
+print("Question 7")
+# Non. Un test sur les rangs (Spearman, Kendall) compare deux classements des mêmes objets.
+# Ici on n'a qu'un seul classement (les surfaces), il n'y a donc rien à comparer.
+
+# Question 9
+print("Question 9")
+monde = ouvrirUnFichier("data/Le-Monde-HS-Etats-du-monde-2007-2026.csv")
+print(len(monde))
+
+# Question 10
+print("Question 10")
+def colonne(nom):
+    return [np.nan if x == "-" else float(x) for x in monde[nom]]
+
+etats = list(monde["État"])
+pop2007 = colonne("Pop 2007")
+pop2026 = colonne("Pop 2026")
+dens2007 = colonne("Densité 2007")
+dens2026 = colonne("Densité 2026")
+
+# Question 11
+print("Question 11")
+ordrePop2007 = ordrePopulation(pop2007, etats)
+ordrePop2026 = ordrePopulation(pop2026, etats)
+ordreDens2007 = ordrePopulation(dens2007, etats)
+ordreDens2026 = ordrePopulation(dens2026, etats)
+print(ordrePop2007[:3], ordreDens2007[:3])
+
+# Question 12
+print("Question 12")
+classement2007 = classementPays(ordrePop2007, ordreDens2007)
+classement2007.sort()
+classement2026 = classementPays(ordrePop2026, ordreDens2026)
+classement2026.sort()
+print(classement2007[:3])
+
+# Question 13
+print("Question 13")
+rangPop2007, rangDens2007 = [], []
+for ligne in classement2007:
+    rangPop2007.append(ligne[0])
+    rangDens2007.append(ligne[1])
+rangPop2026, rangDens2026 = [], []
+for ligne in classement2026:
+    rangPop2026.append(ligne[0])
+    rangDens2026.append(ligne[1])
+print(len(rangPop2007), len(rangPop2026))
+
+# Question 14
+print("Question 14")
+print("2007 Spearman :", scipy.stats.spearmanr(rangPop2007, rangDens2007))
+print("2007 Kendall :", scipy.stats.kendalltau(rangPop2007, rangDens2007))
+print("2026 Spearman :", scipy.stats.spearmanr(rangPop2026, rangDens2026))
+print("2026 Kendall :", scipy.stats.kendalltau(rangPop2026, rangDens2026))
