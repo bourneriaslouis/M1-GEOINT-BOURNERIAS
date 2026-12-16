@@ -1,0 +1,78 @@
+#coding:utf8
+
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import scipy
+import scipy.stats
+
+def ouvrirUnFichier(nom):
+    with open(nom, "r", encoding = "utf-8") as fichier:
+        contenu = pd.read_csv(fichier)
+    return contenu
+
+def couplesComplets(x, y):
+    xs, ys = [], []
+    for a, b in zip(pd.to_numeric(x, errors = "coerce"), pd.to_numeric(y, errors = "coerce")):
+        if not np.isnan(a) and not np.isnan(b):
+            xs.append(a)
+            ys.append(b)
+    return np.array(xs), np.array(ys)
+
+def graphique(x, y, reg, annee, fichier):
+    plt.figure()
+    plt.scatter(x, y, s = 10)
+    plt.plot(x, reg.intercept + reg.slope * x, color = "red")
+    plt.xlabel("Utilisation d'énergie " + str(annee) + " (kg équivalent pétrole)")
+    plt.ylabel("PIB " + str(annee) + " (dollars courants)")
+    plt.title("PIB en fonction de l'énergie, " + str(annee) + " (r = " + str(round(reg.rvalue, 3)) + ")")
+    plt.savefig(fichier)
+    plt.close()
+
+donnees = ouvrirUnFichier("data/pib-vs-energie.csv")
+
+# Question 1
+print("Question 1")
+colonnes = donnees[["PIB_2022", "Utilisation_d_energie_2022"]]
+print(colonnes)
+
+# Question 2
+print("Question 2")
+energie, pib = couplesComplets(colonnes["Utilisation_d_energie_2022"], colonnes["PIB_2022"])
+print("Couples complets :", len(pib), "sur", len(colonnes))
+
+# Question 3
+print("Question 3")
+regression = scipy.stats.linregress(energie, pib)
+print("Pente :", regression.slope)
+print("Ordonnée à l'origine :", regression.intercept)
+print("r² :", round(regression.rvalue ** 2, 4))
+
+# Question 4
+print("Question 4")
+r, p = scipy.stats.pearsonr(energie, pib)
+print("r :", round(r, 4), "p :", p)
+
+# Question 5
+print("Question 5")
+graphique(energie, pib, regression, 2022, "regression-2022.png")
+print("regression-2022.png")
+
+# Question 6
+print("Question 6")
+
+# Bonus
+print("Bonus")
+os.makedirs("sorties/graphiques", exist_ok = True)
+resultats = []
+for annee in range(1962, 2023):
+    x, y = couplesComplets(donnees["Utilisation_d_energie_" + str(annee)], donnees["PIB_" + str(annee)])
+    if len(x) < 3:
+        continue
+    reg = scipy.stats.linregress(x, y)
+    resultats.append([annee, len(x), reg.slope, reg.intercept, reg.rvalue, reg.rvalue ** 2])
+    graphique(x, y, reg, annee, "sorties/graphiques/regression-" + str(annee) + ".png")
+resultats = pd.DataFrame(resultats, columns = ["Annee", "n", "Pente", "Ordonnee", "r", "r2"])
+resultats.to_csv("sorties/regressions-1962-2022.csv", index = False)
+print(resultats)
