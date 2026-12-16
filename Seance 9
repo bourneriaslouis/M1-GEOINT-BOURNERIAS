@@ -1,0 +1,85 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+import statsmodels.api as sm
+from statsmodels.regression.linear_model import OLS
+import scipy
+import scipy.stats
+import math
+
+def ouvrirUnFichier(nom):
+    with open(nom, "r", encoding = "utf-8") as fichier:
+        contenu = pd.read_csv(fichier)
+    return contenu
+
+# Question 1
+print("Question 1")
+temperature = ouvrirUnFichier("data/temperature.csv")
+
+# Question 1.1
+print("Question 1 - Premier tiret")
+print(temperature.drop(columns = "Ville").corr())
+
+# Question 1.2
+print("Question 1 - Deuxième tiret")
+print(temperature.describe())
+
+# Question 1.3
+print("Question 1 - Troisième tiret")
+villes = temperature["Ville"]
+y = temperature["Température_en_janvier"]
+X = temperature[["Latitude", "Longitude", "Altitude"]]
+print(villes.tolist())
+
+# Question 1.4
+print("Question 1 - Quatrième tiret")
+modele = sm.OLS(y, sm.add_constant(X)).fit()
+
+# Question 1.5
+print("Question 1 - Cinquième tiret")
+print(modele.params)
+print("R2 :", modele.rsquared)
+print(modele.summary())
+print(modele.pvalues)
+
+# Question 1.6
+print("Question 1 - Sixième tiret")
+regression = LinearRegression().fit(X, y)
+print("Coefficients :", regression.coef_)
+print("Constante :", regression.intercept_)
+
+# Question 1.7
+print("Question 1 - Septième tiret")
+
+# Question 2
+print("Question 2")
+geomarketing = ouvrirUnFichier("data/geomarketing.csv")
+
+# Question 2.1
+print("Question 2 - Premier tiret")
+variables = ["surface_totale", "potentiel_Z20", "nb_primaire_Z10", "nb_primaire_Z20", "nb_gsa_Z10", "nb_pharmacie_Z5", "nb_conc2_Z10", "nb_conc2_Z20", "P10_POP_Z15", "P10_MEN_Z10"]
+
+# Question 2.2
+print("Question 2 - Deuxième tiret")
+ca = geomarketing["ca"]
+X2 = geomarketing[variables]
+
+# Question 2.3
+print("Question 2 - Troisième tiret")
+modele2 = sm.OLS(ca, sm.add_constant(X2)).fit()
+print(modele2.params)
+print("R2 :", modele2.rsquared)
+print(modele2.summary())
+print(modele2.pvalues)
+
+# Question 2.4
+print("Question 2 - Quatrième tiret")
+
+# Bonus
+print("Bonus")
+Xtotal = geomarketing.drop(columns = ["enseigne", "ca"])
+modele3 = sm.OLS(ca, sm.add_constant(Xtotal)).fit()
+print(modele3.summary())
+print("R2 :", modele3.rsquared, "R2 ajusté :", modele3.rsquared_adj)
+print("R2 (A.C.P.) :", modele2.rsquared, "R2 ajusté (A.C.P.) :", modele2.rsquared_adj)
